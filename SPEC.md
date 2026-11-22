@@ -1,4 +1,4 @@
-# Specification: version 1.1.0
+# Specification: version 1.2.0
 
 ## Scope and transport
 

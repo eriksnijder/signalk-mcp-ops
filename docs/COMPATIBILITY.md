@@ -2,7 +2,7 @@
 
 The package's Node.js requirement is **22 or newer**. Automated tests cover Node 22 and 24. Compile-time Signal K API types are 2.33.0; they do not establish a supported server-version range. The candidate uses MCP SDK 1.32.2 and Zod 4.6.7; exact dependencies are recorded in package-lock.json.
 
-## Unreleased native read-only user support
+## Native read-only user support (since 1.1.0)
 
 Version 1.1.0 adds native bearer identity and self-context path/source permission checks, including discovery and alternate source identifiers. It requires enabled native security and permission-aware routing; connection/status/plugin inventories remain admin-only. See [behavior, compatibility and reproduction](READ-ONLY-USERS.md). Version 1.0.x and the historical acceptance evidence below retain their previous admin-only model. Automated tests of the new features do not by themselves establish a boat deployment.
 

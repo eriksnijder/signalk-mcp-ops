@@ -6,7 +6,7 @@ This Signal K plugin lets an AI assistant (such as ChatGPT/Codex or Claude) read
 
 It **only reads**. It cannot switch anything, change settings, steer the boat or restart your server.
 
-> **Version 1.1.0** adds the vessel overview, search, batch reading, alarms, the usage guide and read-only user logins. Features marked **1.1** need version 1.1.0 or newer. If you have 1.0, update the plugin under **Appstore → Updates** in the Signal K Admin UI.
+> **Version 1.2.0** adds plugin status and (optional) server log reading for troubleshooting. Version 1.1 added the vessel overview, search, batch reading, alarms, the usage guide and read-only user logins. Features marked **1.1** or **1.2** need that version or newer. Update the plugin under **Appstore → Updates** in the Signal K Admin UI.
 
 ---
 
@@ -262,7 +262,7 @@ Exact inputs, outputs and limits are in the [specification](SPEC.md).
 
 ## Version and compatibility
 
-**Current version: 1.1.0.** Check [npm](https://www.npmjs.com/package/signalk-mcp-ops) or [GitHub releases](https://github.com/eriksnijder/signalk-mcp-ops/releases).
+**Current version: 1.2.0.** Check [npm](https://www.npmjs.com/package/signalk-mcp-ops) or [GitHub releases](https://github.com/eriksnijder/signalk-mcp-ops/releases).
 
 - **Automated tests:** Node.js 22 and 24; Signal K **2.31.0** and **2.35.1**.
 - **Tested on a live boat:** version 1.0 on Signal K **2.31.0 / OpenPlotter Raspberry Pi** with Codex desktop on Windows.
