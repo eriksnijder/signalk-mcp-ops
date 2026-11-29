@@ -85,3 +85,21 @@ Combined live evidence verifies Host and Origin rejection and rejection of a 66 
 On 2026-10-28 the maintainer selected preparation of stable 1.0 with the documented upstream host error-handler limitation. That review does not mean the host was fixed or authorize publication.
 
 The successful connection and negative authentication tests advance candidate acceptance; they do not constitute stable-release approval or a comprehensive security audit.
+
+# 1.2.0 candidate live acceptance: 2026-11-29
+
+- Server: the operator's OpenPlotter Raspberry Pi, **Signal K 2.38.0**, Node.js 22.23.2, reached over the operator's VPN through the existing HTTPS endpoint. The 2.38.0 `logging.js`, `getProviderStatus()` and plugin facade (`_.assign({}, app, …)`) were compared with the source and are identical to 2.35.1 for the parts this plugin reads.
+- Artifact: the locally packed `signalk-mcp-ops-1.2.0.tgz` from the `release/1.2.0` branch, installed with `npm install --ignore-scripts` in the Signal K configuration directory.
+- Client: a scripted MCP client on Windows, using a newly generated admin token and the existing MCP key, both entered at hidden prompts and never written to the report. The report masked any remaining credential-like strings before saving.
+
+**Unauthenticated request:** HTTP 401.
+
+**With `allowServerLogs` off:** plugin 1.2.0 with 16 tools; internal adapter compatible; `get_security_status.serverLogs = disabled`; overview returned navigation and two batteries; `list_alarms` returned `PATH_NOT_ALLOWED` because the saved prefixes predated `notifications` (the documented upgrade step); `search_paths` found the house battery voltage; `get_plugin_status` listed 22 plugins (0 errors, 18 normal statuses, 4 without status); `get_server_logs` returned `LOGS_DISABLED`.
+
+**After adding `notifications` and enabling `allowServerLogs`:** `serverLogs = admin-opt-in-redacted`; alarms readable (0 active); `get_server_logs` returned 100 lines (no stderr, no binary chunks). The maintainer-side scan found no credential-like remnants, and manual review found no IP addresses, e-mail addresses, positions or passwords in the log lines.
+
+**Finding, fixed before release:** the 3 redaction markers were false positives. Long content-hashed static asset paths in HTTP access-log lines (for example `/@signalk/…/remoteEntry.js`) matched the base64-run rule. Both run rules now skip the path part of tokens ending in a static file extension, and the base64 rule requires the run itself to mix character classes. Regression tests use these line shapes.
+
+**Observation:** plugin status text is shown as written by each plugin, after cleaning. On this boat one plugin includes the vessel's public WAN IP address in its status, which redaction intentionally does not remove.
+
+This was an operator-supervised test of a candidate build, not a security audit.
