@@ -1,4 +1,4 @@
-# Specification: version 1.1.0
+# Specification: version 1.2.0
 
 ## Scope and transport
 
@@ -80,7 +80,7 @@ Signal K may parse JSON before the plugin. Its own parser/proxy must therefore e
 
 `get_server_logs` (admin) returns `LOGS_DISABLED` unless the operator sets `allowServerLogs: true` (default false). It snapshots the host buffer without mutating it, skips non-string chunks, redacts each whole chunk, then splits it into lines. Filtering (`problemsOnly`: stderr or a problem keyword/errno code; `contains`: case-insensitive) runs on redacted text, so a search cannot confirm a hidden secret. It returns the newest matching lines in chronological order, up to `limit`, 500 characters per line and about 20,000 characters of text, with `matched`, `scannedLines`, `skippedBinaryChunks`, `olderMatchesOmitted` and fixed notes. The buffer holds 100 write chunks, is lost on restart and uses local `MMM DD HH:mm:ss` timestamps.
 
-Redaction (best effort, `src/redact.ts`): ANSI/control characters; PEM private keys; `Bearer`/`Basic`/`Digest`/`JWT` credentials; JWTs; URL user-info; values of sensitive keys (password, secret, token, api key, authorization, credential, private key, session, cookie, signature) in `key=value`, `key: value`, JSON and query strings; hex runs of 32+ characters; mixed-case base64-like runs of 40+ characters; and the plugin's own MCP key. Log text may still contain positions, host names or paths and is labelled untrusted. Source evidence for both internals: [SERVER-LOGS.md](docs/SERVER-LOGS.md).
+Redaction (best effort, `src/redact.ts`): ANSI/control characters; PEM private keys; `Bearer`/`Basic`/`Digest`/`JWT` credentials; JWTs; URL user-info; values of sensitive keys (password, secret, token, api key, authorization, credential, private key, session, cookie, signature) in `key=value`, `key: value`, JSON and query strings; hex runs of 32+ characters; base64-like runs of 40+ characters that themselves mix upper case, lower case and digits (both run rules skip the path part of a token ending in a static file extension such as `.js`, `.css` or `.woff2`, because asset content hashes are not credentials; query strings are still checked); and the plugin's own MCP key. Log text may still contain positions, host names or paths and is labelled untrusted. Source evidence for both internals: [SERVER-LOGS.md](docs/SERVER-LOGS.md).
 
 ## Acceptance and exclusions
 

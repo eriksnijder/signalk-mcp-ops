@@ -6,7 +6,13 @@ This Signal K plugin lets an AI assistant (such as ChatGPT/Codex or Claude) read
 
 It **only reads**. It cannot switch anything, change settings, steer the boat or restart your server.
 
-> **Version 1.1.0** adds the vessel overview, search, batch reading, alarms, the usage guide and read-only user logins. Features marked **1.1** need version 1.1.0 or newer. If you have 1.0, update the plugin under **Appstore → Updates** in the Signal K Admin UI.
+**What boaters use it for:**
+- **A quick status check from anywhere:** "How is the boat doing?" while you're at home, using a VPN to your boat network.
+- **Before you go aboard:** batteries, tanks and any alarms in one answer.
+- **When data goes missing:** the assistant checks whether a value is still arriving, how old it is and which device supplies it.
+- **When a plugin misbehaves:** it reads plugin status messages and, if you allow it, the server log, and explains what they mean in plain words.
+
+> **Version 1.2.0** adds plugin status and (optional) server log reading for troubleshooting. Version 1.1 added the vessel overview, search, batch reading, alarms, the usage guide and read-only user logins. Features marked **1.1** or **1.2** need that version or newer. Update the plugin under **Appstore → Updates** in the Signal K Admin UI.
 
 ---
 
@@ -42,13 +48,29 @@ You don't need to know Signal K path names. Ask the way you would ask a crew mem
 | *"What's going wrong? Check the server log."* | Reads recent Signal K server log lines, filtered to likely problems, with passwords and tokens removed (admin only, off unless you turn it on). | 1.2 |
 | *"Why isn't my NMEA 2000 data coming in?"* | Combines a missing-data check with plugin status and log lines that mention the connection. | 1.2 |
 
-### Example conversation
+### Example conversations
 
-This is an illustration of the kind of answer you can expect. Real answers depend on your boat's data and the AI you use.
+These illustrate the kind of answers you can expect. Real answers depend on your boat's data and the AI you use.
+
+**1. Status check at anchor**
 
 > **You:** How is the boat doing? We're at anchor.
 >
 > **Assistant:** Everything looks calm. You're at 52.37° N, 4.89° E, moving at 0.1 knots (normal swinging at anchor). Depth below the keel is 3.4 m. Apparent wind is 12 knots from 40° to starboard. The house battery is at 12.7 V and 83 % charged; the start battery is at 12.6 V. Fresh water is at 40 % (about 80 L) and diesel at 65 %. There is one warning: *"Low fuel"* in the port day tank. All readings are less than 10 seconds old.
+
+**2. Checking from home, with the boat in the harbour**
+
+> **You:** I'm at home. Is everything OK on the boat? Mainly the batteries.
+>
+> **Assistant:** The boat is where you left it and isn't moving. The house battery is at 12.9 V and the starter battery at 12.7 V, both fresh readings, so the charger or solar is keeping them up. There are no active alarms. I don't see wind or depth data right now; that's normal if those instruments are switched off in the harbour.
+
+**3. Something isn't working**
+
+> **You:** My wind data has disappeared. What's going on?
+>
+> **Assistant:** `environment.wind.speedApparent` was last updated 47 minutes ago, so it is stale. Your NMEA 2000 connection reports an error, and the plugin list shows the CAN gateway plugin with *"Failed to open can0: device not found"*. The server log has the same error twice since 09:12. This usually means the USB-CAN adapter was disconnected or didn't start. Check the cable, or restart Signal K from the Admin UI.
+
+Example 3 uses the connection, plugin status and server log tools, which need an admin token. The server log also has to be switched on (see [Reading the server log](#reading-the-server-log)).
 
 The assistant converts Signal K's internal units to knots, degrees, °C, %, litres and rpm, and tells you when data is old. A missing or stale value does **not** prove that a sensor is broken: the instruments may be switched off, or a connection may have stopped.
 
@@ -79,6 +101,19 @@ The assistant converts Signal K's internal units to knots, degrees, °C, %, litr
 - **Path**: Signal K's name for a value, such as `environment.depth.belowKeel`. You don't need to type these; the assistant finds them.
 - **Token**: a login pass from Signal K for a user or device. It tells the plugin *who* is asking.
 - **MCP key**: an extra secret password that only this plugin and your AI app know. Both the token and the key are needed.
+
+### Token or MCP key?
+
+They are two different secrets. Your AI app sends **both** with every question, so someone who has only one of them gets nothing.
+
+| | **Signal K token** | **MCP key** |
+| --- | --- | --- |
+| What it does | Says **who** is asking (which Signal K user, with which rights) | Proves the question comes from **your** AI app |
+| Made by | Signal K, with `signalk-generate-token` (step 4) | You, with `openssl rand -hex 32` (step 2) |
+| Looks like | A long text starting with `eyJ`, with two dots in it | 64 characters, only `0-9` and `a-f` |
+| Stored on the boat | No; only in your AI app or password manager | Yes, in `/etc/signalk-mcp-ops.env` |
+| Expires | Yes, after the time you choose | No; replace it yourself when needed |
+| Sent as | `Authorization: Bearer <token>` | `X-MCP-Ops-Key: <key>` |
 
 
 ---
@@ -129,21 +164,40 @@ In the Admin UI, open **Server → Plugin Config → MCP Operations & Diagnostic
 
 | Setting | What to enter |
 | --- | --- |
-| **Allowed hosts** | The address your AI app uses to reach the server, **with port**, without `https://`. For example `openplotter.local:3443` or `192.168.1.20:3443`. |
+| **Allowed hosts** | The address your AI app uses to reach the server, **with port**, without `https://`. Use the same address and port you use to open the Admin UI over HTTPS. For example `openplotter.local:3443`, `192.168.1.20:3443`, or a name like `myboat.duckdns.org:3000`. You can add several. |
 | **Allowed origins** | Leave empty. Delete any empty row. |
-| **Path prefixes** | The data areas the assistant may read. The default is fine for most boats; remove `navigation` to keep your position private. |
+| **Path prefixes** | The data areas the assistant may read. The default (`navigation`, `environment`, `electrical`, `propulsion`, `tanks`, `notifications`) is fine for most boats. Keep `notifications`, or alarms can't be read. Remove `navigation` to keep your position private. |
 | **Stale after seconds** | When a value counts as "old". The default 300 (5 minutes) suits most boats. |
 | **Allow admins to read the server log** | Off by default. Turn on if you want the assistant to look in the server log when something goes wrong (admin token needed). See [Reading the server log](#reading-the-server-log). |
 
 Enable the plugin and click **Submit**. The plugin status should show **Read-only MCP ready**.
 
-### 4. Create a login for the assistant
-Create a separate Signal K user just for the AI, so you can remove its access at any time:
+### 4. Create a login (token) for the assistant
+Create a separate Signal K user just for the AI, so you can remove its access at any time. First choose which kind:
 
-- In **Security → Users**, add a user such as `mcp-reader` with **Read Only** permission, then [generate a token](docs/INSTALLATION.md#dedicated-read-only-user) for it (version 1.1 or newer).
-- Version 1.0 needs an **admin** token. Connection and plugin checks always need admin, in every version.
+| User permission | The assistant can | Choose this if |
+| --- | --- | --- |
+| **Read Only** (e.g. `mcp-reader`) | Read boat data: overview, search, values, alarms, missing-data checks | You only want boat information. Safest choice. Needs version 1.1 or newer. |
+| **Admin** (e.g. `mcp-admin`) | Everything above, plus connection status, plugin status and (if switched on) the server log | You also want help with troubleshooting. Version 1.0 always needs admin. |
 
-Keep the token as private as the MCP key.
+Even with an admin login, the plugin **only reads**: it can't change settings or restart anything.
+
+1. In the Admin UI, open **Security → Users**, click **Add**, choose a User ID (e.g. `mcp-reader`), a strong password and the permission.
+2. On the Raspberry Pi, open a terminal (or connect with `ssh`) and create a token for that user. The token below is valid for 90 days; you can also use `30d` or `1y`:
+
+   ```sh
+   signalk-generate-token -u mcp-reader -e 90d -s ~/.signalk/security.json
+   ```
+
+   From a Windows or Mac computer on the boat network you can do the same in one line (replace `pi` with your login on the Pi):
+
+   ```sh
+   ssh -t pi@openplotter.local "signalk-generate-token -u mcp-reader -e 90d -s ~/.signalk/security.json"
+   ```
+
+3. The long text starting with `eyJ` is your token. Put it straight into your AI app or password manager. Never paste it into a chat, forum or screenshot.
+
+When the token expires, run the command again and replace it in your AI app. A token stays valid until it expires; to block one immediately, delete its user in **Security → Users**.
 
 ### 5. Connect your AI app
 Your AI app needs three things:
@@ -197,8 +251,12 @@ Write the headers without a space after the colon, as shown; this avoids a known
 
 AI apps that only accept OAuth sign-in (no custom headers) are not supported yet.
 
+#### Away from the boat
+
+To ask questions from home, connect your computer to the boat network with a **VPN** (for example WireGuard, Tailscale, or the VPN in your boat router), then use the same address as on board. Don't open the Signal K port to the whole internet just for this: the plugin is protected by the token and key, but a VPN keeps the whole server private.
+
 ### 6. Try it
-Ask *"What tools do you have for my boat?"* and then *"How is the boat doing?"*. If you get an error, see the troubleshooting table below.
+Ask *"What tools do you have for my boat?"*, then *"How is the boat doing?"*. With an admin login, also try *"Which plugin is giving errors?"*. If you get an error, see the troubleshooting table below.
 
 ---
 
@@ -217,13 +275,24 @@ Even without the log switch, an admin can ask which plugins report an error: tha
 
 ---
 
+## Updating from an older version
+
+Update under **Appstore → Updates** in the Admin UI and restart Signal K when asked. Your settings and key stay as they are. Then check:
+
+- **From 1.0:** add `notifications` to **Path prefixes** if you saved your own list; otherwise alarms return *PATH_NOT_ALLOWED*. You can now switch to a **Read Only** user (step 4) if you don't need troubleshooting.
+- **To 1.2:** nothing is required. Server log reading stays off until you tick *Allow admins to read the server log*.
+
+The plugin status should show **Read-only MCP ready** again after the restart.
+
+---
+
 ## Troubleshooting
 
 | What you see | What it usually means | What to do |
 | --- | --- | --- |
 | Plugin status is not **Read-only MCP ready** | The key is missing or too short, or a setting is invalid | Check step 2 (restart Signal K after creating the key) and remove empty rows in *Allowed origins*. |
 | Error **503 / PLUGIN_DISABLED** | Plugin not started, or Signal K security is off | Enable the plugin; turn on Signal K security. |
-| Error **401** | The token or MCP key is wrong or expired | Check both values in your AI app; create a new token if it expired. |
+| Error **401** | The token or MCP key is wrong or expired | Check both values in your AI app (see [Token or MCP key?](#token-or-mcp-key)); create a new token if it expired (step 4). |
 | Error **403 / FORBIDDEN_ORIGIN_OR_HOST** | The address in *Allowed hosts* doesn't match exactly | Use the same host **and port** your AI app connects to. |
 | **PATH_NOT_ALLOWED** | That data area isn't in *Path prefixes* | Add it in the plugin settings (for alarms: `notifications`). |
 | **PATH_UNAVAILABLE** | No data there, or this user may not read it | Check the sensor and your Signal K access rules. |
@@ -262,10 +331,12 @@ Exact inputs, outputs and limits are in the [specification](SPEC.md).
 
 ## Version and compatibility
 
-**Current version: 1.1.0.** Check [npm](https://www.npmjs.com/package/signalk-mcp-ops) or [GitHub releases](https://github.com/eriksnijder/signalk-mcp-ops/releases).
+**Current version: 1.2.0.** Check [npm](https://www.npmjs.com/package/signalk-mcp-ops) or [GitHub releases](https://github.com/eriksnijder/signalk-mcp-ops/releases).
 
 - **Automated tests:** Node.js 22 and 24; Signal K **2.31.0** and **2.35.1**.
-- **Tested on a live boat:** version 1.0 on Signal K **2.31.0 / OpenPlotter Raspberry Pi** with Codex desktop on Windows.
+- **Tested on a live boat:**
+  - **1.2.0:** Signal K **2.38.0** on an OpenPlotter Raspberry Pi, over a VPN from Windows, including server log reading with the setting off and on.
+  - **1.0:** Signal K **2.31.0** on an OpenPlotter Raspberry Pi, with Codex desktop on Windows.
 - **Known limitation:** Signal K 2.31.0 itself can return a technical error page for badly formed requests before the plugin sees them. See [deployment responsibilities](SECURITY.md#deployment-responsibilities).
 
 Details: [compatibility and validation](docs/COMPATIBILITY.md).

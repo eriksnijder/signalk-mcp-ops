@@ -1,11 +1,14 @@
 # Changelog
 
-## Unreleased
+## 1.2.0
+
+**Upgrade note:** no settings changes are needed. Server log reading stays off until you enable *Allow admins to read the server log* (`allowServerLogs`). `get_security_status` reports `serverLogs` instead of `rawConfigAndLogs`.
 
 - Add `get_plugin_status` (admin): which plugins report an error or status message, joined with the plugin inventory, with secrets cleaned from the text.
-- Add `get_server_logs` (admin, opt-in via the new `allowServerLogs` setting, default off): recent Signal K server log lines from the in-memory buffer. Lines are filtered to likely problems or by a word, and passwords, tokens, keys, JWTs, URL credentials, private keys and the plugin's own MCP key are redacted before output. Searches run on redacted text.
+- Add `get_server_logs` (admin, opt-in via the new `allowServerLogs` setting, default off): recent Signal K server log lines from the in-memory buffer. Lines are filtered to likely problems or by a word, and passwords, tokens, keys, JWTs, URL credentials, private keys and the plugin's own MCP key are redacted before output. Searches run on redacted text. Static web-asset paths (content-hashed `.js`, `.css`, font files) in access-log lines are kept readable; this was found during live acceptance on Signal K 2.38.0.
 - `get_security_status` now reports `serverLogs` (`disabled` or `admin-opt-in-redacted`) instead of `rawConfigAndLogs`.
 - The usage guide and server instructions explain how to troubleshoot with plugin status and logs.
+- README: what boaters use the plugin for; three example conversations (at anchor, checking from home, troubleshooting); a token-versus-MCP-key table; step-by-step token creation with `signalk-generate-token` and a choice between Read Only and Admin users; advice on using a VPN away from the boat; notes for updating from older versions; and the 1.2.0 live test on Signal K 2.38.0.
 
 ## 1.1.0
 

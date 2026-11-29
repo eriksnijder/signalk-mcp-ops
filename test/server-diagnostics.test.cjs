@@ -45,6 +45,25 @@ test('redaction removes common secret shapes and keeps useful context', () => {
   assert.equal(cleanText('$GPRMC,123519,A,4807.038,N'), '$GPRMC,123519,A,4807.038,N')
 })
 
+test('static asset paths from real access logs are not mistaken for keys', () => {
+  // Line shapes observed on a live Signal K 2.38.0 server during 1.2.0 acceptance.
+  const kept = [
+    'GET /@signalk/signalk-nmea2000-emitter-cannon/remoteEntry.js 304 1.579 ms - -',
+    'GET /admin/assets/vendor-react-dom-production-BxY12abcDEF345ghiJKL678mnoPQR.js 304 2.736 ms - -',
+    'GET /fonts/fontawesome-webfont-af7ae505a9eed503f8b8e6982036873e.woff2?v=2.4.0 304 2.052 ms - -',
+    'GET /admin/assets/useEventCallback-Bzvfj-1Z.js 304 1.2 ms - -',
+    '{"url":"/admin/assets/index-BASd1KAOxYz9876543210abcdefGHIJKLmnop.css","status":304}'
+  ]
+  for (const line of kept) assert.equal(cleanText(line), line)
+  // The query string and non-file tokens are still checked.
+  const hex = 'b'.repeat(64)
+  assert.equal(cleanText(`GET /download.js?k=${hex} 200`), 'GET /download.js?k=[REDACTED] 200')
+  assert.equal(cleanText('GET /app.js?token=abc123secret 200'), 'GET /app.js?token=[REDACTED] 200')
+  assert.equal(cleanText(`GET /api/session/${hex} 200`), 'GET /api/session/[REDACTED] 200')
+  assert.equal(cleanText('key Ab3dEf6hIj9kLm2nOp5qRs8tUv1wXy4zAb7cDe0fGh2 sent'), 'key [REDACTED] sent')
+  assert.equal(cleanText(`upload ${hex}.json`), `upload ${hex}.json`, 'documented trade-off: file names are kept')
+})
+
 test('logs split chunks, flag likely problems and never leak secrets', () => {
   const d = new ServerDiagnostics(runtime(), [mcpKey])
   const all = d.logs({ problemsOnly: false, limit: 100 })
