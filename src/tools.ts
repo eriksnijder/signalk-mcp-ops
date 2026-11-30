@@ -3,6 +3,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 import { SignalK231Adapter } from './internal/signalK231Adapter.js'
 import { ServerDiagnostics } from './internal/serverDiagnostics.js'
+import { KipConfigReader, type KipConfig } from './internal/kipConfig.js'
+import { checkDashboards, dashboardDetail, dashboardSummary, pickDashboard } from './kip.js'
 import { SignalKAdapter, type ReadAPI } from './adapter.js'
 import type { ReadAccess } from './auth.js'
 import { SERVER_INSTRUCTIONS, USAGE_GUIDE } from './guide.js'
@@ -89,6 +91,49 @@ export function createServer(app: ReadAPI, settings: Settings, access: ReadAcces
     if (!settings.allowServerLogs) throw new DiagnosticError('LOGS_DISABLED')
     return diagnostics.logs({ problemsOnly: a.problemsOnly, contains: a.contains, limit: a.limit })
   }, true)
+  const kip = new KipConfigReader(app)
+  const kipInput = {
+    scope: z.enum(['user', 'global']).default('user'),
+    user: z.string().min(1).max(256).regex(/^[^/\\\0]+$/).optional(),
+    config: z.string().min(1).max(128).optional(),
+    dashboard: z.union([z.string().min(1).max(128), z.number().int().min(0).max(1000)]).optional()
+  }
+  const kipNotFound = (versionsOnDisk: string[]) => ({ found: false, versionsOnDisk,
+    hint: 'KIP stores dashboards on the Signal K server only when "Login to Server" is enabled in KIP Settings > Connectivity, and only for the Signal K user KIP logs in with. ' +
+      (versionsOnDisk.length ? `Only older KIP config versions exist (${versionsOnDisk.join(', ')}); opening KIP once upgrades them.` : 'No KIP config exists for this user and scope.') })
+  // Own user scope for everyone; another user's or the global scope only for admins.
+  const loadKip = (a: { scope: 'user' | 'global'; user?: string }) => {
+    const self = access.check().identifier
+    if (a.scope === 'global' || (a.user && a.user !== self)) access.requireAdmin()
+    return kip.read(a.scope, a.user ?? self)
+  }
+  const chooseConfig = (configs: KipConfig[], name?: string) => {
+    if (name) {
+      const found = configs.find(c => c.name === name)
+      if (!found) throw new DiagnosticError('NOT_FOUND')
+      return found
+    }
+    return configs.length === 1 ? configs[0] : undefined
+  }
+  register('get_kip_dashboards', 'Read KIP instrument-panel dashboards stored on the Signal K server (KIP "Login to Server" mode). Without config: lists saved configurations. With config: dashboards and widget types. With dashboard (name or index): each widget, its grid position and Signal K paths. Read-only. Another user or the global scope requires admin.', kipInput, a => {
+    const data = loadKip(a)
+    if (!data.found) return kipNotFound(data.versionsOnDisk)
+    const config = chooseConfig(data.configs, a.config)
+    if (!config) return { found: true, scope: data.scope, configs: data.configs.map(c => ({ name: c.name, configVersion: c.configVersion, supported: c.supported, dashboards: c.dashboards.length })),
+      configsTruncated: data.configsTruncated, hint: 'Several saved configurations exist; pass config to choose one.' }
+    if (!config.supported) return { found: true, config: config.name, configVersion: config.configVersion, supported: false, hint: 'Only KIP configVersion 12 is interpreted; open this configuration in KIP once to upgrade it.' }
+    const dashboard = pickDashboard(config, a.dashboard)
+    return dashboard ? { found: true, config: config.name, dashboard: dashboardDetail(dashboard) } : { found: true, ...dashboardSummary(config) }
+  })
+  register('check_kip_dashboards', 'Check KIP dashboards against live data: for every widget path, whether it has fresh data this user may read, is stale, missing, outside allowed prefixes or pinned to a source that is not reporting; plus layout issues (overlaps, wider than the grid, empty dashboards). Optional dashboard narrows the check. Read-only.', kipInput, a => {
+    const data = loadKip(a)
+    if (!data.found) return kipNotFound(data.versionsOnDisk)
+    const config = chooseConfig(data.configs, a.config)
+    if (!config) return { found: true, configs: data.configs.map(c => c.name), hint: 'Several saved configurations exist; pass config to choose one.' }
+    if (!config.supported) return { found: true, config: config.name, configVersion: config.configVersion, supported: false, hint: 'Only KIP configVersion 12 is interpreted.' }
+    const dashboard = pickDashboard(config, a.dashboard)
+    return { found: true, ...checkDashboards(adapter, config, dashboard ? [dashboard] : undefined) }
+  })
   register('get_security_status', 'Report MCP policy and verified native security availability; no credentials.', {}, () => ({
     pluginKeyRequired: true, hostPolicy: 'exact-allowlist', originPolicy: 'exact-allowlist-or-absent',
     signalKSecurityEnabled: true, telemetryPolicy: 'native-path-and-source', operationalDiagnostics: 'admin-only',

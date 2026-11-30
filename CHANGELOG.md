@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add `get_kip_dashboards` and `check_kip_dashboards` (read-only): read KIP instrument-panel dashboards stored in Signal K applicationData (KIP "Login to Server" mode, configVersion 12) and check every widget's path against live data (fresh, stale, no data, not allowed, unavailable, pinned to a source that isn't reporting), plus layout problems. Callers see their own KIP configuration; another user or the global scope requires admin. The KIP file is never written.
+- README: KIP section with example questions and an example conversation; the usage guide explains how to turn findings into steps in KIP.
+
 ## 1.2.0
 
 **Upgrade note:** no settings changes are needed. Server log reading stays off until you enable *Allow admins to read the server log* (`allowServerLogs`). `get_security_status` reports `serverLogs` instead of `rawConfigAndLogs`.

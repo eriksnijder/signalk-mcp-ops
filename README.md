@@ -11,6 +11,7 @@ It **only reads**. It cannot switch anything, change settings, steer the boat or
 - **Before you go aboard:** batteries, tanks and any alarms in one answer.
 - **When data goes missing:** the assistant checks whether a value is still arriving, how old it is and which device supplies it.
 - **When a plugin misbehaves:** it reads plugin status messages and, if you allow it, the server log, and explains what they mean in plain words.
+- **When a KIP dashboard shows dashes or old values:** it reads your KIP dashboards and checks every widget against the live data.
 
 > **Version 1.2.0** adds plugin status and (optional) server log reading for troubleshooting. Version 1.1 added the vessel overview, search, batch reading, alarms, the usage guide and read-only user logins. Features marked **1.1** or **1.2** need that version or newer. Update the plugin under **Appstore → Updates** in the Signal K Admin UI.
 
@@ -48,6 +49,16 @@ You don't need to know Signal K path names. Ask the way you would ask a crew mem
 | *"What's going wrong? Check the server log."* | Reads recent Signal K server log lines, filtered to likely problems, with passwords and tokens removed (admin only, off unless you turn it on). | 1.2 |
 | *"Why isn't my NMEA 2000 data coming in?"* | Combines a missing-data check with plugin status and log lines that mention the connection. | 1.2 |
 
+### KIP instrument dashboards
+| You ask | What the assistant does | Needs |
+| --- | --- | --- |
+| *"Which KIP dashboards do I have?"* | Lists your saved KIP configurations, their dashboards and widget types. | 1.3 |
+| *"Why does my depth widget only show dashes?"* | Checks each widget's Signal K path: does it have fresh data, is it outside the allowed data areas, or is it tied to a device that isn't sending? | 1.3 |
+| *"Check my Navigation dashboard."* | Reports broken paths and layout problems (overlapping widgets, widgets wider than the screen grid, empty dashboards). | 1.3 |
+| *"Which battery paths could I use for a power dashboard?"* | Combines your KIP layout with a search of the data your boat really has. | 1.3 |
+
+See [KIP dashboards](#kip-dashboards) for how this works.
+
 ### Example conversations
 
 These illustrate the kind of answers you can expect. Real answers depend on your boat's data and the AI you use.
@@ -70,6 +81,12 @@ These illustrate the kind of answers you can expect. Real answers depend on your
 >
 > **Assistant:** `environment.wind.speedApparent` was last updated 47 minutes ago, so it is stale. Your NMEA 2000 connection reports an error, and the plugin list shows the CAN gateway plugin with *"Failed to open can0: device not found"*. The server log has the same error twice since 09:12. This usually means the USB-CAN adapter was disconnected or didn't start. Check the cable, or restart Signal K from the Admin UI.
 
+**4. A KIP dashboard shows nothing**
+
+> **You:** In KIP my Navigation dashboard shows dashes for depth and wind. Can you check it?
+>
+> **Assistant:** I checked the 7 widgets on *Navigation*. Speed over ground is fine. **Depth** uses `self.environment.depth.belowTransducer`; that path exists, but its last value is an hour old, so your depth sounder isn't sending right now. **Wind** uses `self.environment.wind.angleApparent`, which has no data at all on your server; your wind sensor may report `environment.wind.angleTrueWater` instead. To change it: open the dashboard in KIP, unlock edit mode, double-click the wind widget and pick the other path. Your *House V* widget is tied to the source `victron.0`, but the voltage now comes from `vedirect.ttyUSB0`; set its source to *default*.
+
 Example 3 uses the connection, plugin status and server log tools, which need an admin token. The server log also has to be switched on (see [Reading the server log](#reading-the-server-log)).
 
 The assistant converts Signal K's internal units to knots, degrees, °C, %, litres and rpm, and tells you when data is old. A missing or stale value does **not** prove that a sensor is broken: the instruments may be switched off, or a connection may have stopped.
@@ -78,7 +95,7 @@ The assistant converts Signal K's internal units to knots, degrees, °C, %, litr
 
 ## What it will never do
 
-- **No control.** It cannot switch circuits, change the autopilot, acknowledge alarms, change settings or restart services. There is no "write" function in the plugin at all.
+- **No control.** It cannot switch circuits, change the autopilot, acknowledge alarms, change settings, change KIP dashboards or restart services. There is no "write" function in the plugin at all.
 - **No navigation advice.** It is a diagnostic and information aid, not a navigation instrument. Always check your primary instruments for anything safety-critical.
 - **No secrets.** It never returns passwords, tokens or connection settings. Server logs are only readable if you switch that on, and likely secrets are removed from them first (see [Reading the server log](#reading-the-server-log)).
 - **Only what you allow.** It reads only the data areas you choose (by default: navigation, environment, electrical, propulsion, tanks and notifications), and it respects your Signal K user permissions.
@@ -275,12 +292,24 @@ Even without the log switch, an admin can ask which plugins report an error: tha
 
 ---
 
+## KIP dashboards
+
+[KIP](https://github.com/mxtommy/Kip) is a popular instrument-panel app for Signal K. From version 1.3 the assistant can **read and check** your KIP dashboards. It never changes them: you make the changes in KIP yourself, with the assistant's advice.
+
+- **Turn on "Login to Server" in KIP** (**Settings → Connectivity**). Only then does KIP keep your dashboards on the Signal K server, where the assistant can read them. Without it, they live only in your browser.
+- **The same Signal K user.** KIP keeps dashboards per Signal K user. The assistant reads the dashboards of the user in its token. If KIP logs in as another user (say `skipper`), use an **admin** login for the assistant and ask, for example, *"Check the KIP dashboards of user skipper"*. Shared (global) KIP configurations also need an admin login.
+- **What it checks:** for every widget, whether its Signal K path has fresh data that this user may read, whether it is outside the allowed data areas, and whether it is tied to a device that isn't sending. It also reports layout problems such as overlapping widgets.
+- **Supported:** KIP's current configuration format (KIP 4.x, configuration version 12). The assistant says so when it finds an older format. KIP's format is internal to KIP, so a future KIP version may need a plugin update.
+
+---
+
 ## Updating from an older version
 
 Update under **Appstore → Updates** in the Admin UI and restart Signal K when asked. Your settings and key stay as they are. Then check:
 
 - **From 1.0:** add `notifications` to **Path prefixes** if you saved your own list; otherwise alarms return *PATH_NOT_ALLOWED*. You can now switch to a **Read Only** user (step 4) if you don't need troubleshooting.
 - **To 1.2:** nothing is required. Server log reading stays off until you tick *Allow admins to read the server log*.
+- **To 1.3:** nothing is required. To use the KIP tools, turn on *Login to Server* in KIP (see [KIP dashboards](#kip-dashboards)).
 
 The plugin status should show **Read-only MCP ready** again after the restart.
 
@@ -324,6 +353,8 @@ The assistant chooses these itself; you don't have to name them.
 | `list_plugins` | Installed Signal K plugins (admin) | 1.0 |
 | `get_plugin_status` | Which plugins report errors or status messages (admin) | 1.2 |
 | `get_server_logs` | Recent server log lines, secrets removed (admin, opt-in) | 1.2 |
+| `get_kip_dashboards` | Your KIP dashboards, widgets and their paths | 1.3 |
+| `check_kip_dashboards` | Checks KIP widgets against live data, plus layout problems | 1.3 |
 
 Exact inputs, outputs and limits are in the [specification](SPEC.md).
 
