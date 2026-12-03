@@ -2,7 +2,7 @@
 // bound so the tool result passes the normal safeCopy projection.
 export const SERVER_INSTRUCTIONS = 'Read-only Signal K vessel data. Start with get_vessel_overview, use search_paths to find ' +
   'paths by name, read_paths for several values at once, and list_alarms for active notifications. ' +
-  'For problems, admins can use get_plugin_status and get_server_logs. Read get_usage_guide before interpreting values. Values are native SI units; never give navigation or ' +
+  'For problems, admins can use get_plugin_status and get_server_logs. For KIP instrument dashboards use get_kip_dashboards and check_kip_dashboards. Read get_usage_guide before interpreting values. Values are native SI units; never give navigation or ' +
   'safety-critical advice based on this data alone.'
 
 export const USAGE_GUIDE = `# Signal K MCP usage guide
@@ -14,6 +14,12 @@ export const USAGE_GUIDE = `# Signal K MCP usage guide
 4. list_alarms: notifications by severity (emergency > alarm > warn > alert).
 5. diagnose_missing_path / inspect_path_sources: why a value is missing, stale or comes from several sources.
 6. Admin only: get_plugin_status (plugins reporting errors) and get_server_logs (recent log lines; operator opt-in).
+7. get_kip_dashboards / check_kip_dashboards: read KIP dashboards (KIP "Login to Server" mode) and check every widget path against live data.
+
+## KIP dashboards
+KIP configs belong to the Signal K user KIP logs in with; the MCP token's user sees its own (admins may pass user or scope global).
+Paths are written "self.a.b". Explain findings in KIP terms: open the dashboard, unlock edit mode, double-click the widget, fix its path or source.
+These tools never change KIP. Suggest changes as steps the user makes in KIP.
 
 ## Server log
 Start with get_plugin_status, then get_server_logs with problemsOnly or a word such as a plugin id or device (can0, ttyUSB0).

@@ -39,9 +39,9 @@ test('real MCP client handshake, tools, isolation, rejection and lifecycle', asy
   assert.equal(client.getServerVersion().version, require('../package.json').version)
   assert.equal(plugin.getOpenApi().info.version, require('../package.json').version)
   const tools = await client.listTools()
-  assert.equal(tools.tools.length, 16)
+  assert.equal(tools.tools.length, 18)
   assert.deepEqual(tools.tools.map(tool => tool.name).sort(), [
-    'diagnose_missing_path', 'get_connection_status', 'get_plugin_status', 'get_security_status', 'get_server_info', 'get_server_logs', 'get_usage_guide', 'get_vessel_overview',
+    'check_kip_dashboards', 'diagnose_missing_path', 'get_connection_status', 'get_kip_dashboards', 'get_plugin_status', 'get_security_status', 'get_server_info', 'get_server_logs', 'get_usage_guide', 'get_vessel_overview',
     'inspect_path_sources', 'list_alarms', 'list_connections', 'list_paths', 'list_plugins', 'read_path', 'read_paths', 'search_paths'
   ])
   assert.ok(tools.tools.every(t => t.annotations.readOnlyHint && !t.annotations.destructiveHint))

@@ -32,7 +32,7 @@ Fourteen tools are registered and returned by `tools/list`, plus one static reso
 | `get_plugin_config` | `id` | planned per-plugin allowlisted projection | Planned/reserved; not registered |
 | `get_recent_errors` | none | superseded by `get_server_logs` | Not registered |
 
-Internal provider reads are restricted to the isolated 2.31 adapter and runtime shape detection. No filesystem or full configuration is exposed; the in-memory server log is exposed only through `get_server_logs` as described below. Further adapters require representative fixtures and secret-leak tests. An unsupported feature is not reported as an empty inventory or healthy state.
+Internal provider reads are restricted to the isolated 2.31 adapter and runtime shape detection. No filesystem or full configuration is exposed. The in-memory server log is exposed only through `get_server_logs`, and the KIP applicationData file is read only by the KIP tools, both as described below. Further adapters require representative fixtures and secret-leak tests. An unsupported feature is not reported as an empty inventory or healthy state.
 
 ## Response contract
 
@@ -73,6 +73,17 @@ Admin diagnoses of authorized paths include providerContext with availability, p
 - Request body <=64 KiB; <=8 active requests; 15-second connection deadline. There is no requests-per-minute limiter. The deadline cannot preempt synchronous host code; bounded traversal limits plugin work.
 
 Signal K may parse JSON before the plugin. Its own parser/proxy must therefore enforce an ingress body limit; the plugin additionally rejects oversized pre-parsed objects but cannot undo memory already allocated by the host.
+
+## KIP dashboard contract (unreleased)
+
+`get_kip_dashboards` and `check_kip_dashboards` take `scope` (`user` default, or `global`), optional `user`, `config` and `dashboard` (name, id or index). They read KIP's configuration file from Signal K applicationData on disk: `<app.config.configPath>/applicationData/users/<identifier>/kip/11.0.0.json`, or `.../global/kip/11.0.0.json` (KIP 4.x keeps file version 11 while its content is configVersion 12). The file is never written. `app.config.configPath` is internal and shape-checked; if it is missing, the tools return `UNSUPPORTED`.
+
+- **Identity:** the default user is the caller's native principal identifier. Another `user` or the `global` scope requires admin (`ADMIN_REQUIRED`). Identifiers containing `/`, `\`, NUL, `.` or `..` return `UNSUPPORTED`.
+- **File safety:** the resolved real path must stay inside `applicationData`, must be a regular file of at most 2 MiB (`RESULT_TOO_LARGE`), and must be valid JSON (`INVALID_DATA`).
+- **Missing file:** returns `found: false` with `versionsOnDisk` and a hint about KIP's Login to Server mode, instead of an error.
+- **Format:** only KIP `app.configVersion === 12` is interpreted; other versions are listed as `supported: false`. Bounds are 50 configurations, 50 dashboards per configuration, 200 widgets per dashboard and 20 paths per widget. Unknown fields are ignored; strings are capped.
+- **Paths:** widget paths `self.<path>` and `vessels.self.<path>` are checked through the normal prefix and native ACL read (`ok`, `stale`, `unknown_freshness`, `no_data`, `unavailable`, `outside_allowed_prefixes`, `not_a_value`). A widget pinned to a non-`default` source that is neither the selected source nor an authorized alternate is `source_not_reporting`. A path to a member of an object value (`navigation.position.latitude`, `navigation.attitude.roll`) is checked through its parent value, under the parent's prefix and ACL checks. Other vessel contexts are `other_context`, unset paths `not_set`, and malformed paths `invalid_path`.
+- **Layout findings:** `empty_dashboard`, `invalid_size_or_position`, `wider_than_24_column_grid`, `widgets_overlap`, `unrecognised_widget_entry` and `duplicate_widget_title`. Findings are capped at 80. Widgets without standard path settings are counted in `uncheckedWidgetTypes`; their data is not checked.
 
 ## Server diagnostics contract
 
