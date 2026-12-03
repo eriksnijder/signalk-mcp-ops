@@ -7,13 +7,14 @@ import { field } from './signalK231Adapter.js'
 // - SignalK/signalk-server 2.31.0-2.38.0 src/interfaces/applicationData: files at
 //   <configPath>/applicationData/users/<principal identifier>/<appid>/<semver>.json
 //   or .../applicationData/global/<appid>/<semver>.json.
-// - KIP (@mxtommy/kip 4.x, configVersion 12): the version file maps config names
+// - KIP (@mxtommy/kip 4.x): stores file version 11 (11.0.0.json; 11.99.0.json is
+//   its pre-upgrade backup) whose content has app.configVersion 12. The file maps config names
 //   to { app, theme, dashboards: [{ id, name, icon?, configuration: [gridstack
 //   widgets { id, x, y, w, h, input: { widgetProperties: { type, uuid, config } } }] }] }.
 // This is KIP's internal format, not a stable API: everything is shape-checked,
 // only configVersion 12 is interpreted, and the file is never written.
 
-export const KIP_FILE_VERSION = '12.0.0'
+export const KIP_FILE_VERSION = '11.0.0'
 export const KIP_GRID_COLUMNS = 24
 const MAX_FILE_BYTES = 2 * 1024 * 1024
 const MAX_CONFIGS = 50, MAX_DASHBOARDS = 50, MAX_WIDGETS = 200, MAX_PATHS = 20

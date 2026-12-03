@@ -100,7 +100,7 @@ export function createServer(app: ReadAPI, settings: Settings, access: ReadAcces
   }
   const kipNotFound = (versionsOnDisk: string[]) => ({ found: false, versionsOnDisk,
     hint: 'KIP stores dashboards on the Signal K server only when "Login to Server" is enabled in KIP Settings > Connectivity, and only for the Signal K user KIP logs in with. ' +
-      (versionsOnDisk.length ? `Only older KIP config versions exist (${versionsOnDisk.join(', ')}); opening KIP once upgrades them.` : 'No KIP config exists for this user and scope.') })
+      (versionsOnDisk.length ? `Only other KIP config file versions exist (${versionsOnDisk.join(', ')}); KIP 4.x uses 11.0.0, so opening a current KIP once upgrades them.` : 'No KIP config exists for this user and scope. Admins can pass the user name KIP logs in with (KIP Settings > Connectivity).') })
   // Own user scope for everyone; another user's or the global scope only for admins.
   const loadKip = (a: { scope: 'user' | 'global'; user?: string }) => {
     const self = access.check().identifier

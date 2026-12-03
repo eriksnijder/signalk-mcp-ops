@@ -32,7 +32,7 @@ const kipFile = () => ({
   'backup-2025': { app: { configVersion: 11 }, dashboards: [] }
 })
 
-function setup(files = { 'mcp-admin': { '12.0.0': kipFile() } }) {
+function setup(files = { 'mcp-admin': { '11.0.0': kipFile() } }) {
   const configPath = fs.mkdtempSync(path.join(os.tmpdir(), 'kip-test-'))
   for (const [user, versions] of Object.entries(files)) {
     const dir = user === '@global' ? path.join(configPath, 'applicationData', 'global', 'kip') : path.join(configPath, 'applicationData', 'users', user, 'kip')
@@ -103,8 +103,49 @@ test('check reports path health and layout problems', async t => {
   assert.equal(one.dashboardsChecked, 1)
 })
 
+test('object members use the parent value; a single selected source is listed', async t => {
+  const file = kipFile()
+  file.default.dashboards = [{ id: 'd', name: 'Boat', configuration: [
+    widget('pos', 'widget-position', 0, 0, 4, 4, 'Position', { latPath: p('self.navigation.position.latitude') }),
+    widget('roll', 'widget-heel-gauge', 4, 0, 4, 4, 'Heel', { angle: p('self.navigation.attitude.roll') }),
+    widget('pitch', 'widget-horizon', 8, 0, 4, 4, 'Pitch', { angle: p('self.navigation.attitude.pitch') }),
+    widget('time', 'widget-datetime', 22, 0, 4, 4, 'Time', { gaugePath: p('self.navigation.datetime', { source: 'nmea2.GP' }) }),
+    widget('ais', 'widget-ais-radar', 0, 8, 4, 4, 'AIS', {})
+  ] }]
+  const extra = {
+    'navigation.position': { value: { latitude: 52, longitude: 4 }, timestamp: now(), $source: 'gps.1' },
+    'navigation.attitude': { value: { roll: 0.1, pitch: null }, timestamp: now(), $source: 'imu.1' },
+    'navigation.datetime': { value: now(), timestamp: now(), $source: 'gps.1' }
+  }
+  const app = { ...appFor(setup({ 'mcp-admin': { '11.0.0': file } })), getSelfPath: q => extra[q] }
+  const r = (await (await connect(t, app, adminAs('mcp-admin')))('check_kip_dashboards', { config: 'default' })).data
+  assert.deepEqual(r.pathStatusCounts, { ok: 2, no_data: 1, source_not_reporting: 1 })
+  assert.equal(r.findings.find(f => f.widget === 'pitch').status, 'no_data')
+  assert.deepEqual(r.findings.find(f => f.widget === 'time' && f.status).availableSources, ['gps.1'])
+  const wide = r.findings.find(f => f.issue === 'wider_than_24_column_grid')
+  assert.deepEqual([wide.title, wide.x, wide.w], ['Time', 22, 4])
+  assert.deepEqual(r.uncheckedWidgetTypes, { 'widget-ais-radar': 1 })
+  // Reading the parent must not bypass the operator's prefixes.
+  const narrow = createServer(app, settingsSchema.parse({ allowedHosts: ['localhost'], pathPrefixes: ['navigation.position.latitude'] }), adminAs('mcp-admin'))
+  const client = new Client({ name: 'test', version: '1' })
+  const [a, b] = InMemoryTransport.createLinkedPair(); await narrow.connect(a); await client.connect(b)
+  t.after(async () => { await client.close(); await narrow.close() })
+  const n = (await client.callTool({ name: 'check_kip_dashboards', arguments: { config: 'default' } })).structuredContent.data
+  assert.ok(['no_data', 'unavailable'].includes(n.findings.find(f => f.widget === 'pos').status))
+})
+
+test('a report full of findings stays within the response bound', async t => {
+  const file = kipFile()
+  file.default.dashboards = [{ id: 'd', name: 'Big', configuration: Array.from({ length: 150 }, (_, i) =>
+    widget('00000000-0000-4000-8000-' + String(i).padStart(12, '0'), 'widget-numeric', 0, i, 1, 1, 'Widget number ' + i, { numericPath: p('self.environment.wind.angleTrueWater' + i) })) }]
+  const r = await (await connect(t, appFor(setup({ 'mcp-admin': { '11.0.0': file } })), adminAs('mcp-admin')))('check_kip_dashboards', { config: 'default' })
+  assert.equal(r.ok, true)
+  assert.equal(r.data.findings.length, 80)
+  assert.equal(r.data.findingsTruncated, true)
+})
+
 test('scopes: own config for everyone, other users and global only for admins', async t => {
-  const configPath = setup({ crew: { '12.0.0': kipFile() }, 'mcp-admin': { '12.0.0': kipFile() }, '@global': { '12.0.0': kipFile() } })
+  const configPath = setup({ crew: { '11.0.0': kipFile() }, 'mcp-admin': { '11.0.0': kipFile() }, '@global': { '11.0.0': kipFile() } })
   const crew = await connect(t, appFor(configPath), reader('crew'))
   assert.equal((await crew('get_kip_dashboards')).ok, true)
   assert.equal((await crew('get_kip_dashboards', { scope: 'global' })).error.code, 'ADMIN_REQUIRED')
@@ -116,15 +157,15 @@ test('scopes: own config for everyone, other users and global only for admins', 
 })
 
 test('missing, old, invalid and oversized files are reported safely', async t => {
-  const notFound = (await (await connect(t, appFor(setup({ 'mcp-admin': { '11.0.0': kipFile() } })), adminAs('mcp-admin')))('get_kip_dashboards')).data
+  const notFound = (await (await connect(t, appFor(setup({ 'mcp-admin': { '9.0.0': kipFile() } })), adminAs('mcp-admin')))('get_kip_dashboards')).data
   assert.equal(notFound.found, false)
-  assert.deepEqual(notFound.versionsOnDisk, ['11.0.0'])
+  assert.deepEqual(notFound.versionsOnDisk, ['9.0.0'])
   assert.match(notFound.hint, /Login to Server/)
   const none = (await (await connect(t, appFor(setup({})), adminAs('mcp-admin')))('get_kip_dashboards')).data
   assert.deepEqual(none.versionsOnDisk, [])
-  const invalid = await connect(t, appFor(setup({ 'mcp-admin': { '12.0.0': '{not json' } })), adminAs('mcp-admin'))
+  const invalid = await connect(t, appFor(setup({ 'mcp-admin': { '11.0.0': '{not json' } })), adminAs('mcp-admin'))
   assert.equal((await invalid('get_kip_dashboards')).error.code, 'INVALID_DATA')
-  const big = await connect(t, appFor(setup({ 'mcp-admin': { '12.0.0': JSON.stringify({ a: 'x'.repeat(2.1 * 1024 * 1024) }) } })), adminAs('mcp-admin'))
+  const big = await connect(t, appFor(setup({ 'mcp-admin': { '11.0.0': JSON.stringify({ a: 'x'.repeat(2.1 * 1024 * 1024) }) } })), adminAs('mcp-admin'))
   assert.equal((await big('get_kip_dashboards')).error.code, 'RESULT_TOO_LARGE')
   const noConfigPath = await connect(t, { getSelfPath: () => undefined }, adminAs('mcp-admin'))
   assert.equal((await noConfigPath('get_kip_dashboards')).error.code, 'UNSUPPORTED')
@@ -132,9 +173,9 @@ test('missing, old, invalid and oversized files are reported safely', async t =>
 
 test('reader rejects unsafe identifiers and never writes', () => {
   const configPath = setup()
-  const before = fs.readFileSync(path.join(configPath, 'applicationData', 'users', 'mcp-admin', 'kip', '12.0.0.json'), 'utf8')
+  const before = fs.readFileSync(path.join(configPath, 'applicationData', 'users', 'mcp-admin', 'kip', '11.0.0.json'), 'utf8')
   const r = new KipConfigReader({ config: { configPath } })
   for (const bad of ['..', '.', 'a/b', 'a\\b', '']) assert.throws(() => r.read('user', bad), /UNSUPPORTED/)
   r.read('user', 'mcp-admin')
-  assert.equal(fs.readFileSync(path.join(configPath, 'applicationData', 'users', 'mcp-admin', 'kip', '12.0.0.json'), 'utf8'), before)
+  assert.equal(fs.readFileSync(path.join(configPath, 'applicationData', 'users', 'mcp-admin', 'kip', '11.0.0.json'), 'utf8'), before)
 })
