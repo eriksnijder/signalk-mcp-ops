@@ -1,4 +1,4 @@
-# Specification: version 1.2.0
+# Specification: version 1.3.0
 
 ## Scope and transport
 
@@ -74,7 +74,7 @@ Admin diagnoses of authorized paths include providerContext with availability, p
 
 Signal K may parse JSON before the plugin. Its own parser/proxy must therefore enforce an ingress body limit; the plugin additionally rejects oversized pre-parsed objects but cannot undo memory already allocated by the host.
 
-## KIP dashboard contract (unreleased)
+## KIP dashboard contract
 
 `get_kip_dashboards` and `check_kip_dashboards` take `scope` (`user` default, or `global`), optional `user`, `config` and `dashboard` (name, id or index). They read KIP's configuration file from Signal K applicationData on disk: `<app.config.configPath>/applicationData/users/<identifier>/kip/11.0.0.json`, or `.../global/kip/11.0.0.json` (KIP 4.x keeps file version 11 while its content is configVersion 12). The file is never written. `app.config.configPath` is internal and shape-checked; if it is missing, the tools return `UNSUPPORTED`.
 

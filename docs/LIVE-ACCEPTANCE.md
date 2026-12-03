@@ -103,3 +103,17 @@ The successful connection and negative authentication tests advance candidate ac
 **Observation:** plugin status text is shown as written by each plugin, after cleaning. On this boat one plugin includes the vessel's public WAN IP address in its status, which redaction intentionally does not remove.
 
 This was an operator-supervised test of a candidate build, not a security audit.
+
+# 1.3.0 candidate live acceptance: 2026-12-03
+
+- Server: the operator's OpenPlotter Raspberry Pi with **KIP 4.8.5** and "Login to Server" on.
+- Artifact: locally packed test builds `1.3.0-dev.1` to `1.3.0-dev.3`. The final 1.3.0 package was not installed on the boat.
+- Client: a scripted MCP client on Windows. Credentials were entered at hidden prompts and never written to the report.
+
+**Result with dev.3:** 18 tools; five KIP configurations read (two global, three for the KIP user, as admin). Findings covered paths without data, widgets pinned to a source that was not reporting, and widgets wider than the grid. Unchecked widget types were listed.
+
+**Findings, fixed before release:** KIP 4.8.5 keeps its configuration in file version 11.0.0 (not 12.0.0); members of object values such as `position.latitude` were wrongly reported as no data; the list of available sources was empty for a single source.
+
+**Not verified:** many instrument paths had no data during the test, and it was not recorded which instruments were on. The operator did not compare every finding with KIP's screen.
+
+This was an operator-supervised test of candidate builds, not a security audit.
