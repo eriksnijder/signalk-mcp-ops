@@ -1,9 +1,13 @@
 # Changelog
 
-## Unreleased
+## 1.3.0
+
+**Upgrade note:** no settings changes are needed. To use the KIP tools, turn on *Login to Server* in KIP.
 
 - Add `get_kip_dashboards` and `check_kip_dashboards` (read-only): read KIP instrument-panel dashboards stored in Signal K applicationData (KIP "Login to Server" mode, configVersion 12) and check every widget's path against live data (fresh, stale, no data, not allowed, unavailable, pinned to a source that isn't reporting), plus layout problems. Callers see their own KIP configuration; another user or the global scope requires admin. The KIP file is never written.
 - README: KIP section with example questions and an example conversation; the usage guide explains how to turn findings into steps in KIP.
+- The KIP check lists widget types it cannot check (such as charts, BMS and AIS radar).
+- Update `cross-spawn` (through the MCP SDK) and the development-only `ws` package to clear security audit findings.
 
 ## 1.2.0
 

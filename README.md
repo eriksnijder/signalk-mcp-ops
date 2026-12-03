@@ -11,9 +11,9 @@ It **only reads**. It cannot switch anything, change settings, steer the boat or
 - **Before you go aboard:** batteries, tanks and any alarms in one answer.
 - **When data goes missing:** the assistant checks whether a value is still arriving, how old it is and which device supplies it.
 - **When a plugin misbehaves:** it reads plugin status messages and, if you allow it, the server log, and explains what they mean in plain words.
-- **When a KIP dashboard shows dashes or old values:** it reads your KIP dashboards and checks every widget against the live data.
+- **When a KIP dashboard shows dashes or old values:** it reads your KIP dashboards and checks most widgets against the live data.
 
-> **Version 1.2.0** adds plugin status and (optional) server log reading for troubleshooting. Version 1.1 added the vessel overview, search, batch reading, alarms, the usage guide and read-only user logins. Features marked **1.1** or **1.2** need that version or newer. Update the plugin under **Appstore → Updates** in the Signal K Admin UI.
+> **Version 1.3.0** adds reading and checking KIP dashboards. Version 1.2 added plugin status and (optional) server log reading for troubleshooting. Version 1.1 added the vessel overview, search, batch reading, alarms, the usage guide and read-only user logins. Features marked **1.1**, **1.2** or **1.3** need that version or newer. Update the plugin under **Appstore → Updates** in the Signal K Admin UI.
 
 ---
 
@@ -298,7 +298,8 @@ Even without the log switch, an admin can ask which plugins report an error: tha
 
 - **Turn on "Login to Server" in KIP** (**Settings → Connectivity**). Only then does KIP keep your dashboards on the Signal K server, where the assistant can read them. Without it, they live only in your browser.
 - **The same Signal K user.** KIP keeps dashboards per Signal K user. The assistant reads the dashboards of the user in its token. If KIP logs in as another user (say `skipper`), use an **admin** login for the assistant and ask, for example, *"Check the KIP dashboards of user skipper"*. Shared (global) KIP configurations also need an admin login.
-- **What it checks:** for every widget, whether its Signal K path has fresh data that this user may read, whether it is outside the allowed data areas, and whether it is tied to a device that isn't sending. It also reports layout problems such as overlapping widgets.
+- **What it checks:** for most widgets, whether its Signal K path has fresh data that this user may read, whether it is outside the allowed data areas, and whether it is tied to a device that isn't sending. It also reports layout problems such as overlapping widgets.
+- **What it can't check yet:** battery monitor (BMS), chart, wind trend and AIS radar widgets. The check names the widget types it skipped.
 - **Supported:** KIP's current configuration format (KIP 4.x, configuration version 12). The assistant says so when it finds an older format. KIP's format is internal to KIP, so a future KIP version may need a plugin update.
 
 ---
@@ -362,10 +363,11 @@ Exact inputs, outputs and limits are in the [specification](SPEC.md).
 
 ## Version and compatibility
 
-**Current version: 1.2.0.** Check [npm](https://www.npmjs.com/package/signalk-mcp-ops) or [GitHub releases](https://github.com/eriksnijder/signalk-mcp-ops/releases).
+**Current version: 1.3.0.** Check [npm](https://www.npmjs.com/package/signalk-mcp-ops) or [GitHub releases](https://github.com/eriksnijder/signalk-mcp-ops/releases).
 
 - **Automated tests:** Node.js 22 and 24; Signal K **2.31.0** and **2.35.1**.
 - **Tested on a live boat:**
+  - **1.3.0 (test build):** KIP **4.8.5** dashboards on the same kind of setup: five saved configurations read and checked.
   - **1.2.0:** Signal K **2.38.0** on an OpenPlotter Raspberry Pi, over a VPN from Windows, including server log reading with the setting off and on.
   - **1.0:** Signal K **2.31.0** on an OpenPlotter Raspberry Pi, with Codex desktop on Windows.
 - **Known limitation:** Signal K 2.31.0 itself can return a technical error page for badly formed requests before the plugin sees them. See [deployment responsibilities](SECURITY.md#deployment-responsibilities).

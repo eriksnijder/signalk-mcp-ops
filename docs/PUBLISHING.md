@@ -1,6 +1,6 @@
 # Release procedure
 
-The current published stable version is **1.1.0**; this procedure prepares **1.2.0**. Below, `<version>` means the version in package.json. A release candidate must not replace npm's `latest` tag. Publication, tagging and a GitHub Release require a separate release decision.
+The current published stable version is **1.2.0**; this procedure prepares **1.3.0**. Below, `<version>` means the version in package.json. A release candidate must not replace npm's `latest` tag. Publication, tagging and a GitHub Release require a separate release decision.
 
 ## 1. Verify the reviewed commit
 
